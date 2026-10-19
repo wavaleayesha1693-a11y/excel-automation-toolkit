@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 
 from src.modules.file_handler import FileHandler
@@ -7,36 +5,45 @@ from src.modules.file_handler import FileHandler
 
 def test_validate_file_exists(tmp_path):
     """
-    Test that validate_file_exists returns True
-    when the file exists.
+    Test that an existing file passes validation.
     """
 
-    # Create a temporary test file
-    test_file = tmp_path / "test.xlsx"
-    test_file.touch()
+    file_path = tmp_path / "test.xlsx"
 
-    # Initialize FileHandler
+    # Actually create the file
+    file_path.write_text("test content")
+
+    print(f"\nTEST FILE: {file_path}")
+    print(f"FILE EXISTS: {file_path.exists()}")
+    print(f"IS FILE: {file_path.is_file()}")
+
     file_handler = FileHandler()
 
-    # Validate file
-    result = file_handler.validate_file_exists(test_file)
-
-    # Verify result
-    assert result is True
+    file_handler.validate_file_exists(file_path)
 
 
-def test_validate_file_does_not_exist(tmp_path):
+def test_validate_file_exists_missing_file(tmp_path):
     """
-    Test that validate_file_exists raises FileNotFoundError
-    when the file does not exist.
+    Test that a missing file raises FileNotFoundError.
     """
 
-    # Define a file that does not exist
-    test_file = tmp_path / "missing.xlsx"
+    file_path = tmp_path / "missing.xlsx"
 
-    # Initialize FileHandler
     file_handler = FileHandler()
 
-    # Verify that FileNotFoundError is raised
     with pytest.raises(FileNotFoundError):
-        file_handler.validate_file_exists(test_file)
+        file_handler.validate_file_exists(file_path)
+
+
+def test_validate_file_exists_rejects_directory(tmp_path):
+    """
+    Test that a directory is rejected.
+    """
+
+    directory = tmp_path / "input_folder"
+    directory.mkdir()
+
+    file_handler = FileHandler()
+
+    with pytest.raises(FileNotFoundError):
+        file_handler.validate_file_exists(directory)

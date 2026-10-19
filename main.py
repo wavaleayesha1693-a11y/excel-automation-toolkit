@@ -1,5 +1,14 @@
+import argparse
 import logging
 from pathlib import Path
+
+
+from src.config.config import (
+    REQUIRED_COLUMNS,
+    COLUMN_MAPPING,
+    DTYPE_MAPPING,
+    TEXT_CASE
+)
 
 from src.modules.file_handler import FileHandler
 from src.modules.excel_reader import ExcelReader
@@ -9,11 +18,47 @@ from src.modules.data_transformer import DataTransformer
 from src.modules.excel_writer import ExcelWriter
 
 
+# --------------------------------------------------
 # Configure logging
+# --------------------------------------------------
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(levelname)s - %(message)s"
 )
+
+
+def parse_arguments(args=None):
+    """
+    Parse command-line arguments.
+
+    Args:
+        args (list, optional):
+            Command-line arguments to parse.
+            If None, arguments are taken from sys.argv.
+
+    Returns:
+        argparse.Namespace:
+            Parsed command-line arguments.
+    """
+
+    parser = argparse.ArgumentParser(
+        description="Excel Automation Toolkit"
+    )
+
+    parser.add_argument(
+        "--input",
+        required=True,
+        help="Path to the input Excel file."
+    )
+
+    parser.add_argument(
+        "--output",
+        default=None,
+        help="Path to the output Excel file."
+    )
+
+    return parser.parse_args(args)
 
 
 def main():
@@ -22,53 +67,27 @@ def main():
     """
 
     # --------------------------------------------------
-    # 1. File configuration
+    # 1. Parse CLI arguments
     # --------------------------------------------------
 
-    file_path = Path(
-        r"C:\Users\ADMIN\Downloads\Documents\Ayesha_PythonProjects\Employee_Records.xlsx"
-    )
+    args = parse_arguments()
+
+    input_path = Path(args.input)
 
     # --------------------------------------------------
-    # Output configuration
+    # 2. Determine output path
     # --------------------------------------------------
 
-    output_directory = file_path.parent / "output"
-
-    cleaned_output_path = (
-        output_directory
-        / f"{file_path.stem}_cleaned{file_path.suffix}"
-    )
-
-    report_output_path = (
-        output_directory
-        / f"{file_path.stem}_missing_report{file_path.suffix}"
-    )
-
-    # Required columns
-    required_columns = [
-        "Employee_ID",
-        "Name",
-        "Salary"
-    ]
-
-    # Column renaming configuration
-    column_mapping = {
-        "Employee_ID": "Emp_ID",
-        "Name": "Employee_Name",
-        "Salary": "Annual_Salary",
-        "Department_Name": "Dept_Name"
-    }
-
-    # Data type conversion configuration
-    dtype_mapping = {
-        "Emp_ID": "int",
-        "Annual_Salary": "float",
-        "Dept_Name": "string"
-    }
+    if args.output:
+        output_path = Path(args.output)
+    else:
+        output_path = (
+            input_path.parent
+            / f"{input_path.stem}_cleaned{input_path.suffix}"
+        )
 
     # --------------------------------------------------
-    # 2. Initialize modules
+    # 3. Initialize modules
     # --------------------------------------------------
 
     file_handler = FileHandler()
@@ -79,32 +98,29 @@ def main():
     excel_writer = ExcelWriter()
 
     # --------------------------------------------------
-    # 3. Validate file
+    # 4. Validate input file
     # --------------------------------------------------
 
-    file_handler.validate_file_exists(file_path)
-
-    file_handler.validate_file_extension(
-        file_path
-    )
+    file_handler.validate_file_exists(input_path)
+    file_handler.validate_file_extension(input_path)
 
     # --------------------------------------------------
-    # 4. Read Excel file
+    # 5. Read Excel
     # --------------------------------------------------
 
-    dataframe = excel_reader.read_excel(file_path)
+    dataframe = excel_reader.read_excel(input_path)
 
     # --------------------------------------------------
-    # 5. Validate required columns
+    # 6. Validate required columns
     # --------------------------------------------------
 
     data_validator.validate_required_columns(
         dataframe,
-        required_columns
+        REQUIRED_COLUMNS
     )
 
     # --------------------------------------------------
-    # 6. Remove duplicate rows
+    # 7. Remove duplicate rows
     # --------------------------------------------------
 
     cleaned_dataframe = data_cleaner.remove_duplicate_rows(
@@ -112,15 +128,17 @@ def main():
     )
 
     # --------------------------------------------------
-    # 7. Generate missing value report
+    # 8. Generate missing-value report
     # --------------------------------------------------
 
-    missing_value_report = data_cleaner.get_missing_value_report(
-        cleaned_dataframe
+    missing_value_report = (
+        data_cleaner.get_missing_value_report(
+            cleaned_dataframe
+        )
     )
 
     # --------------------------------------------------
-    # 8. Fill missing values
+    # 9. Fill missing values
     # --------------------------------------------------
 
     cleaned_dataframe = data_cleaner.fill_missing_values(
@@ -128,54 +146,32 @@ def main():
     )
 
     # --------------------------------------------------
-    # 9. Run complete transformation pipeline
+    # 10. Transform DataFrame
     # --------------------------------------------------
 
     transformed_dataframe = data_transformer.transform(
         cleaned_dataframe,
-        case="lower",
-        column_mapping=column_mapping,
-        dtype_mapping=dtype_mapping
+        case=TEXT_CASE,
+        column_mapping=COLUMN_MAPPING,
+        dtype_mapping=DTYPE_MAPPING
     )
 
     # --------------------------------------------------
-    # 10. Display results
+    # 11. Write cleaned Excel
     # --------------------------------------------------
 
-    print("\nMissing Value Report:")
-    print(missing_value_report)
+    excel_writer.write_to_excel(
+        transformed_dataframe,
+        output_path
+    )
 
-    print("\nFinal Transformed DataFrame:")
-    print(transformed_dataframe)
-
-    print("\nFinal Data Types:")
-    print(transformed_dataframe.dtypes)
+    # --------------------------------------------------
+    # 12. Display completion message
+    # --------------------------------------------------
 
     print("\nDataFrame transformation completed successfully!")
+    print(f"Cleaned file saved to: {output_path}")
 
-    # --------------------------------------------------
-    # 11. Write to Excel
-    # --------------------------------------------------
-    
-    excel_writer.write_to_excel(
-    transformed_dataframe,
-    cleaned_output_path
-    )
 
-    excel_writer.write_to_excel(
-        missing_value_report,
-        report_output_path
-    )
-    # excel_writer.write_to_excel(
-    # transformed_dataframe,
-    # output_path
-    # )
-
-    # #missing_value_report
-    # excel_writer.write_to_excel(
-    # missing_value_report,
-    # report_output_path
-    # )
-    
 if __name__ == "__main__":
     main()
