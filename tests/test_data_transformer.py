@@ -208,3 +208,89 @@ def test_transform_pipeline():
 
     assert str(result["Emp_ID"].dtype) == "Int64"
     assert result["Annual_Salary"].dtype == float
+
+
+
+def test_transform_empty_dataframe():
+    """Test that an empty DataFrame can pass through the pipeline."""
+
+    dataframe = pd.DataFrame()
+    transformer = DataTransformer()
+
+    result = transformer.transform(dataframe)
+
+    assert result.empty
+    assert list(result.columns) == []
+
+
+def test_transform_numeric_only_dataframe():
+    """Test transformation when there are no string columns."""
+
+    dataframe = pd.DataFrame({
+        "Employee_ID": [1, 2, 3],
+        "Salary": [50000, 60000, 70000]
+    })
+
+    transformer = DataTransformer()
+
+    result = transformer.transform(dataframe)
+
+    pd.testing.assert_frame_equal(result, dataframe)
+
+
+def test_transform_with_empty_mappings():
+    """Test transformation when optional mappings are empty."""
+
+    dataframe = pd.DataFrame({
+        "Name": [" Alice ", " BOB "]
+    })
+
+    transformer = DataTransformer()
+
+    result = transformer.transform(
+        dataframe,
+        column_mapping={},
+        dtype_mapping={}
+    )
+
+    assert result["Name"].tolist() == ["alice", "bob"]
+
+
+def test_convert_data_types_missing_column():
+    """Test that missing columns are skipped during conversion."""
+
+    dataframe = pd.DataFrame({
+        "Salary": ["50000", "60000"]
+    })
+
+    transformer = DataTransformer()
+
+    result = transformer.convert_data_types(
+        dataframe,
+        {
+            "Salary": "int",
+            "Department": "string"
+        }
+    )
+
+    assert str(result["Salary"].dtype) == "Int64"
+    assert result["Salary"].tolist() == [50000, 60000]
+    assert "Department" not in result.columns
+
+
+def test_transform_invalid_case_raises_transformation_error():
+    """Test that transform wraps invalid case errors."""
+
+    from src.exceptions.exceptions import TransformationError
+
+    dataframe = pd.DataFrame({
+        "Name": ["Alice", "Bob"]
+    })
+
+    transformer = DataTransformer()
+
+    with pytest.raises(TransformationError):
+        transformer.transform(
+            dataframe,
+            case="invalid"
+        )

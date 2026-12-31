@@ -1,6 +1,8 @@
 import logging
 import pandas as pd
 
+from src.exceptions.exceptions import TransformationError
+
 logger = logging.getLogger(__name__)
 
 
@@ -413,4 +415,6 @@ class DataTransformer:
                 "Failed to complete data transformation pipeline: %s",
                 error
             )
-            raise
+            raise TransformationError(
+        f"Data transformation failed: {error}"
+    ) from error

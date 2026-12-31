@@ -2,6 +2,8 @@ import logging
 from pathlib import Path
 import pandas as pd
 
+from src.exceptions.exceptions import OutputError
+
 logger = logging.getLogger(__name__)
 
 
@@ -82,6 +84,8 @@ class ExcelWriter:
             "Failed to write DataFrame to Excel: %s",
             error
         )
-        raise
+        raise OutputError(
+           f"Failed to write Excel output: {error}"
+           ) from error
 
         

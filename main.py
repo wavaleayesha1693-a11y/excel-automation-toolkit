@@ -1,7 +1,7 @@
 import argparse
 import logging
 from pathlib import Path
-
+from src.exceptions.exceptions import ExcelAutomationError
 
 from src.config.config import (
     REQUIRED_COLUMNS,
@@ -111,16 +111,24 @@ def main():
     dataframe = excel_reader.read_excel(input_path)
 
     # --------------------------------------------------
-    # 6. Validate required columns
+    # 6. Validate dataframe
     # --------------------------------------------------
 
+    data_validator.validate_dataframe(
+    dataframe
+    )
+
+   # --------------------------------------------------
+   # 7. Validate required columns
+   # --------------------------------------------------
+  
     data_validator.validate_required_columns(
         dataframe,
         REQUIRED_COLUMNS
-    )
-
+        )
+    
     # --------------------------------------------------
-    # 7. Remove duplicate rows
+    # 8. Remove duplicate rows
     # --------------------------------------------------
 
     cleaned_dataframe = data_cleaner.remove_duplicate_rows(
@@ -128,7 +136,7 @@ def main():
     )
 
     # --------------------------------------------------
-    # 8. Generate missing-value report
+    # 9. Generate missing-value report
     # --------------------------------------------------
 
     missing_value_report = (
@@ -138,7 +146,7 @@ def main():
     )
 
     # --------------------------------------------------
-    # 9. Fill missing values
+    # 10. Fill missing values
     # --------------------------------------------------
 
     cleaned_dataframe = data_cleaner.fill_missing_values(
@@ -146,7 +154,7 @@ def main():
     )
 
     # --------------------------------------------------
-    # 10. Transform DataFrame
+    # 11. Transform DataFrame
     # --------------------------------------------------
 
     transformed_dataframe = data_transformer.transform(
@@ -157,7 +165,7 @@ def main():
     )
 
     # --------------------------------------------------
-    # 11. Write cleaned Excel
+    # 12. Write cleaned Excel
     # --------------------------------------------------
 
     excel_writer.write_to_excel(
@@ -166,7 +174,7 @@ def main():
     )
 
     # --------------------------------------------------
-    # 12. Display completion message
+    # 13. Display completion message
     # --------------------------------------------------
 
     print("\nDataFrame transformation completed successfully!")
@@ -174,4 +182,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ExcelAutomationError as error:
+        logging.error("%s", error)

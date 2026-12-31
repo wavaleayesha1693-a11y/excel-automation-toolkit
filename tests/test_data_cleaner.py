@@ -74,3 +74,46 @@ def test_fill_missing_values():
     assert result["Salary"].iloc[1] == 0
 
     assert result.isna().sum().sum() == 0
+
+def test_remove_duplicate_rows_with_empty_dataframe():
+    dataframe = pd.DataFrame()
+
+    cleaner = DataCleaner()
+
+    result = cleaner.remove_duplicate_rows(dataframe)
+
+    assert result.empty
+    assert result.shape == (0, 0)
+
+
+def test_get_missing_value_report_with_empty_dataframe():
+    dataframe = pd.DataFrame()
+
+    cleaner = DataCleaner()
+
+    result = cleaner.get_missing_value_report(dataframe)
+
+    assert result.empty
+    assert list(result.columns) == [
+        "Column",
+        "Missing Count",
+        "Missing_Percentage"
+    ]
+
+
+def test_fill_missing_values_with_no_missing_values():
+    dataframe = pd.DataFrame(
+        {
+            "Name": ["Ayesha", "Ira"],
+            "Salary": [50000, 60000]
+        }
+    )
+
+    cleaner = DataCleaner()
+
+    result = cleaner.fill_missing_values(dataframe)
+
+    pd.testing.assert_frame_equal(
+        result,
+        dataframe
+    )    
